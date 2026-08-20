@@ -1,0 +1,106 @@
+name: labcoder
+
+services:
+  labcoder:
+    build:
+      context: ../showcase
+      dockerfile: Dockerfile
+    image: labcoder-showcase:latest
+    container_name: labcoder
+    restart: unless-stopped
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - app-gateway
+
+  sandbox-api:
+    build:
+      context: ./controller
+      dockerfile: Dockerfile
+    image: labcoder-sandbox-api:latest
+    container_name: labcoder-sandbox-api
+    restart: unless-stopped
+    environment:
+      OPEN_SANDBOX_DOMAIN: opensandbox:8080
+      OPEN_SANDBOX_API_KEY: ${OPEN_SANDBOX_API_KEY:?set OPEN_SANDBOX_API_KEY in sandbox/.env}
+      LABCODER_SANDBOX_IMAGE: ${LABCODER_SANDBOX_IMAGE:-labcoder-sandbox:latest}
+      RUN_TTL_SECONDS: ${RUN_TTL_SECONDS:-90}
+      RUN_COMMAND_SECONDS: ${RUN_COMMAND_SECONDS:-60}
+      RATE_LIMIT_RUNS: ${RATE_LIMIT_RUNS:-4}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-600}
+    expose:
+      - "8080"
+    depends_on:
+      opensandbox:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+    networks:
+      - app-gateway
+      - sandbox-control
+      - sandbox-runtime
+
+  opensandbox:
+    image: sandbox-registry.cn-zhangjiakou.cr.aliyuncs.com/opensandbox/server:v0.2.2
+    container_name: labcoder-opensandbox
+    restart: unless-stopped
+    environment:
+      SANDBOX_CONFIG_PATH: /etc/opensandbox/config.toml
+      OPENSANDBOX_SERVER_API_KEY: ${OPEN_SANDBOX_API_KEY:?set OPEN_SANDBOX_API_KEY in sandbox/.env}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./opensandbox.toml:/etc/opensandbox/config.toml:ro
+      - opensandbox-state:/var/lib/opensandbox
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - sandbox-control
+      - sandbox-runtime
+
+  sandbox-image:
+    build:
+      context: ..
+      dockerfile: sandbox/runtime/Dockerfile
+    image: labcoder-sandbox:latest
+    profiles: ["image-build"]
+    entrypoint: ["/bin/true"]
+
+volumes:
+  opensandbox-state:
+
+networks:
+  app-gateway:
+    external: true
+    name: app-gateway
+  sandbox-control:
+    name: labcoder-sandbox-control
+    internal: true
+  sandbox-runtime:
+    name: labcoder-sandbox
+    internal: true

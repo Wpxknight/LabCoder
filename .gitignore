@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / frontend builds
+node_modules/
+.next/
+.vinext/
+dist/
+out/
+.wrangler/
+coverage/
+
+# Local state and generated outputs
+.pico/
+.mini-pico/
+artifacts/
+release/
+readme_intro_locked/
+benchmarks/results/
+assets/screenshots/
+docs/
+*.tmp
+*.temp
+
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+
+# Deployment-local configuration
+showcase/.openai/
+showcase/deploy/gateway/
+showcase/deploy/labops/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

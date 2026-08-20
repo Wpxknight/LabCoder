@@ -1,0 +1,10 @@
+.git
+.venv
+.pytest_cache
+artifacts
+benchmarks/results
+showcase/node_modules
+showcase/dist
+showcase/.next
+*.pyc
+__pycache__
